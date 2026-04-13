@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Create Admin</title>
+
+    <link rel="stylesheet" href="output.css">
+
+</head>
+
+<body class="bg-gray-100 flex items-center justify-center h-screen">
+    <script>
+        const role = localStorage.getItem("role");
+
+        if (role !== "superadmin") {
+            alert("Access Denied");
+            window.location = "index.html";
+        }
+    </script>
+
+
+    </script>
+    <div class="bg-white p-8 rounded-lg shadow-md w-96">
+
+        <h2 class="text-2xl font-bold mb-6 text-center">Create Admin</h2>
+
+        <input type="text" id="username" placeholder="Admin Username" class="w-full p-2 border rounded mb-4">
+
+        <input type="password" id="password" placeholder="Password" class="w-full p-2 border rounded mb-4">
+
+        <button onclick="createAdmin()" class="w-full bg-green-500 text-white py-2 rounded mb-3">
+            Create Admin
+        </button>
+
+        <button onclick="goBack()" class="w-full bg-gray-500 text-white py-2 rounded">
+            Back to Dashboard
+        </button>
+
+    </div>
+
+    <script>
+        const API_BASE_URL = "http://127.0.0.1:8000";
+
+        async function apiRequest(endpoint, method="GET", body=null) {
+            const token = localStorage.getItem("token");
+
+            const res = await fetch(API_BASE_URL + endpoint, {
+                method,
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": "Bearer " + token
+                },
+                body: body ? JSON.stringify(body) : null
+            });
+
+            if (!res.ok) throw new Error("API Error");
+
+            return res.json();
+        }
+
+        async function createAdmin() {
+            let username = document.getElementById("username").value;
+            let password = document.getElementById("password").value;
+
+            try {
+                await apiRequest("/users", "POST", { username, password, role: "admin" });
+                alert("Admin Created Successfully");
+            } catch (error) {
+                console.error("Error creating admin:", error);
+                alert("Server error. Please ensure the backend is running.");
+            }
+        }
+
+        function goBack() {
+            window.location = "index.html";
+        }
+
+    </script>
+
+</body>
+
+</html>

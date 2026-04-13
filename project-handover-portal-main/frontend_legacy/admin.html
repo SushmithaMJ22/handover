@@ -1,0 +1,56 @@
+<h1>Admin Dashboard</h1>
+
+<p>Admin can manage project handovers</p>
+
+<div style="margin: 20px 0; padding: 20px; border: 1px solid #ccc; max-width: 400px;">
+    <h3>Create New Project</h3>
+    <input type="text" id="projTitle" placeholder="Project Title" style="display:block; margin-bottom:10px; width:100%;"><br>
+    <textarea id="projDesc" placeholder="Project Description (JSON or Text)" style="display:block; margin-bottom:10px; width:100%;"></textarea><br>
+    <input type="number" id="projAssigned" placeholder="Assignee User ID" style="display:block; margin-bottom:10px; width:100%;"><br>
+    <button onclick="createProject()">Create Project</button>
+</div>
+
+<button onclick="logout()">Logout</button>
+
+<script>
+async function createProject() {
+    const title = document.getElementById("projTitle").value;
+    const description = document.getElementById("projDesc").value;
+    const assigned_to = document.getElementById("projAssigned").value;
+    
+    // JWT token is required
+    const token = localStorage.getItem("token");
+
+    try {
+        const response = await fetch("http://localhost:8000/projects", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${token}`
+            },
+            body: JSON.stringify({
+                title: title,
+                description: description,
+                assigned_to: assigned_to ? parseInt(assigned_to) : null
+            })
+        });
+
+        if (response.ok) {
+            alert("Project Created Successfully!");
+        } else {
+            const err = await response.json();
+            alert(`Error: ${err.detail}`);
+        }
+    } catch (error) {
+        console.error(error);
+        alert("Failed to connect to backend");
+    }
+}
+
+function logout(){
+    localStorage.removeItem("isLoggedIn");
+    localStorage.removeItem("role");
+    localStorage.removeItem("token");
+    window.location="login.html";
+}
+</script>

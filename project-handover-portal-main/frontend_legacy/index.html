@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Project Handover Portal</title>
+    <!-- Tailwind CSS (Compiled) -->
+    <link href="output.css" rel="stylesheet">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js & SheetJS -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+    <!-- Auth Guard -->
+    <script>
+        if (localStorage.getItem("isLoggedIn") !== "true") {
+            window.location.href = "login.html";
+        }
+    </script>
+</head>
+
+<body class="bg-gray-50 text-gray-800 font-sans antialiased h-screen flex overflow-hidden">
+
+    <!-- Mobile Sidebar Overlay -->
+    <div id="sidebar-overlay" class="fixed inset-0 bg-gray-900 bg-opacity-50 z-20 hidden md:hidden transition-opacity">
+    </div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar"
+        class="fixed inset-y-0 left-0 transform -translate-x-full md:relative md:translate-x-0 w-64 bg-sidebar text-white flex flex-col transition-transform duration-300 z-30 shadow-xl">
+        <div class="h-16 flex items-center px-6 border-b border-gray-800 bg-gray-900">
+            <i class="fa-solid fa-layer-group text-brand-500 text-2xl mr-3"></i>
+            <span class="text-lg font-bold tracking-wider uppercase text-gray-100">Handover<span
+                    class="text-brand-500">Hub</span></span>
+        </div>
+        <nav class="flex-1 overflow-y-auto py-6 space-y-2 px-3">
+            <a href="#" data-target="dashboard-view"
+                class="nav-link flex items-center px-4 py-3 bg-brand-600 text-white rounded-lg transition-colors group">
+                <i class="fa-solid fa-chart-pie w-5 h-5 mr-3 flex-shrink-0"></i>
+                <span class="font-medium">Dashboard</span>
+            </a>
+            <a href="#" data-target="handover-list-view"
+                class="nav-link flex items-center px-4 py-3 text-gray-400 hover:bg-gray-800 hover:text-white rounded-lg transition-colors group">
+                <i
+                    class="fa-solid fa-list-check w-5 h-5 mr-3 flex-shrink-0 group-hover:text-brand-400 transition-colors"></i>
+                <span class="font-medium">Handovers List</span>
+            </a>
+            <a href="#" data-target="handover-view"
+                class="nav-link flex items-center px-4 py-3 text-gray-400 hover:bg-gray-800 hover:text-white rounded-lg transition-colors group">
+                <i
+                    class="fa-solid fa-file-circle-plus w-5 h-5 mr-3 flex-shrink-0 group-hover:text-brand-400 transition-colors cursor-pointer"></i>
+                <span class="font-medium">New Handover</span>
+            </a>
+            <a href="#"
+                class="flex items-center px-4 py-3 text-gray-400 hover:bg-gray-800 hover:text-white rounded-lg transition-colors group">
+                <i
+                    class="fa-solid fa-chart-line w-5 h-5 mr-3 flex-shrink-0 group-hover:text-brand-400 transition-colors"></i>
+                <span class="font-medium">Reports</span>
+            </a>
+            <a href="#"
+                class="flex items-center px-4 py-3 text-gray-400 hover:bg-gray-800 hover:text-white rounded-lg transition-colors group">
+                <i
+                    class="fa-solid fa-users w-5 h-5 mr-3 flex-shrink-0 group-hover:text-brand-400 transition-colors"></i>
+                <span class="font-medium">Users</span>
+            </a>
+            <a>
+                <a id="createAdminMenu" href="createadmin.html" class="flex items-center px-4 py-3 text-gray-400
+                    hover:bg-gray-800">
+                    <i class="fa-solid fa-user-plus w-5 h-5 mr-3 flex-shrink-0"></i>
+                    <span class="font-medium">Create Admin</span>
+                </a>
+            </a>
+            <a href="createuser.html" class="flex items-center px-4 py-3 text-gray-400 hover:bg-gray-800">
+                <i class="fa-solid fa-user w-5 h-5 mr-3 flex-shrink-0"></i>
+                <span class="font-medium">Create User</span>
+            </a>
+
+        </nav>
+        <div class="p-4 border-t border-gray-800">
+            <a href="#" id="sidebar-logout"
+                class="flex items-center px-4 py-3 text-gray-400 hover:bg-red-500 hover:text-white rounded-lg transition-colors group">
+                <i class="fa-solid fa-sign-out-alt w-5 h-5 mr-3 flex-shrink-0"></i>
+                <span class="font-medium">Sign Out</span>
+            </a>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col overflow-hidden relative">
+        <!-- Top Header Area -->
+        <header
+            class="h-16 bg-white border-b border-gray-200 shadow-sm flex items-center justify-between px-4 md:px-8 z-10 w-full shrink-0">
+            <div class="flex items-center min-w-0">
+                <button id="mobile-menu-btn"
+                    class="md:hidden mr-4 text-gray-500 hover:text-gray-700 focus:outline-none shrink-0">
+                    <i class="fa-solid fa-bars text-xl"></i>
+                </button>
+                <div class="text-xl font-semibold text-gray-700 truncate" id="header-title">Dashboard</div>
+            </div>
+            <div class="flex items-center space-x-4">
+                <div class="relative">
+                    <i class="fa-solid fa-bell text-gray-400 hover:text-gray-600 cursor-pointer text-lg"></i>
+                    <span
+                        class="absolute top-0 right-0 -mr-1 -mt-1 w-3 h-3 bg-red-500 rounded-full border-2 border-white"></span>
+                </div>
+                <div class="flex items-center space-x-2 cursor-pointer border-l pl-4 border-gray-200"
+                    id="user-profile-header">
+                    <div class="w-8 h-8 rounded-full bg-brand-500 text-white flex items-center justify-center font-bold"
+                        id="user-initials">
+                        JD
+                    </div>
+                    <div>
+                        <p class="text-sm font-bold text-gray-700 leading-none" id="display-username">John Doe</p>
+                        <p class="text-[10px] font-medium text-gray-400 uppercase tracking-tighter mt-1"
+                            id="display-role">Administrator</p>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Scrollable Content Area -->
+        <div class="flex-1 overflow-y-auto p-4 md:p-8 bg-gray-50/50">
+
+            <!-- VIEW: DASHBOARD -->
+            <div id="dashboard-view" class="view-section fade-in block">
+                <!-- Stat Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                    <!-- Total Handovers -->
+                    <div
+                        class="stat-card bg-white rounded-xl shadow-sm border border-gray-100 p-6 flex flex-col cursor-pointer hover:shadow-md hover:-translate-y-1 transition-all duration-200 group relative overflow-hidden">
+                        <div
+                            class="absolute top-0 right-0 -mt-4 -mr-4 w-24 h-24 bg-brand-50 rounded-full z-0 group-hover:scale-150 transition-transform duration-500">
+                        </div>
+                        <div class="relative z-10 flex justify-between items-start">
+                            <div>
+                                <p class="text-sm font-medium text-gray-500 mb-1">Total Handovers</p>
+                                <h3 class="text-3xl font-bold text-gray-800">245</h3>
+                            </div>
+                            <div
+                                class="w-10 h-10 rounded-lg bg-brand-100 text-brand-600 flex items-center justify-center">
+                                <i class="fa-solid fa-file-invoice"></i>
+                            </div>
+                        </div>
+                        <div class="relative z-10 mt-4 flex items-center text-sm">
+                            <span class="text-emerald-500 font-semibold flex items-center">
+                                <i class="fa-solid fa-arrow-up mr-1 text-xs"></i> 20%
+                            </span>
+                            <span class="text-gray-400 ml-2">from last month</span>
+                        </div>
+                    </div>
+
+                    <!-- Pending Reviews -->
+                    <div
+                        class="stat-card bg-white rounded-xl shadow-sm border border-gray-100 p-6 flex flex-col cursor-pointer hover:shadow-md hover:-translate-y-1 transition-all duration-200 group relative overflow-hidden">
+                        <div
+                            class="absolute top-0 right-0 -mt-4 -mr-4 w-24 h-24 bg-orange-50 rounded-full z-0 group-hover:scale-150 transition-transform duration-500">
+                        </div>
+                        <div class="relative z-10 flex justify-between items-start">
+                            <div>
+                                <p class="text-sm font-medium text-gray-500 mb-1">Pending Reviews</p>
+                                <h3 class="text-3xl font-bold text-gray-800">12</h3>
+                            </div>
+                            <div
+                                class="w-10 h-10 rounded-lg bg-orange-100 text-orange-600 flex items-center justify-center">
+                                <i class="fa-solid fa-clock"></i>
+                            </div>
+                        </div>
+                        <div class="relative z-10 mt-4 flex items-center text-sm">
+                            <span class="text-red-500 font-semibold flex items-center">
+                                <i class="fa-solid fa-circle-exclamation mr-1 text-xs"></i> Requires attention
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Completed (YTD) -->
+                    <div
+                        class="stat-card bg-white rounded-xl shadow-sm border border-gray-100 p-6 flex flex-col cursor-pointer hover:shadow-md hover:-translate-y-1 transition-all duration-200 group relative overflow-hidden">
+                        <div
+                            class="absolute top-0 right-0 -mt-4 -mr-4 w-24 h-24 bg-blue-50 rounded-full z-0 group-hover:scale-150 transition-transform duration-500">
+                        </div>
+                        <div class="relative z-10 flex justify-between items-start">
+                            <div>
+                                <p class="text-sm font-medium text-gray-500 mb-1">Completed (YTD)</p>
+                                <h3 class="text-3xl font-bold text-gray-800">183</h3>
+                            </div>
+                            <div
+                                class="w-10 h-10 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center">
+                                <i class="fa-solid fa-check-double"></i>
+                            </div>
+                        </div>
+                        <div class="relative z-10 mt-4 flex items-center text-sm">
+                            <span class="text-emerald-500 font-semibold flex items-center">
+                                <i class="fa-solid fa-arrow-up mr-1 text-xs"></i> 5%
+                            </span>
+                            <span class="text-gray-400 ml-2">from last year</span>
+                        </div>
+                    </div>
+
+                    <!-- Active Regions -->
+                    <div
+                        class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 flex flex-col group relative overflow-hidden">
+                        <div
+                            class="absolute top-0 right-0 -mt-4 -mr-4 w-24 h-24 bg-purple-50 rounded-full z-0 group-hover:scale-150 transition-transform duration-500">
+                        </div>
+                        <div class="relative z-10 flex justify-between items-start">
+                            <div>
+                                <p class="text-sm font-medium text-gray-500 mb-1">Active Regions</p>
+                                <h3 class="text-3xl font-bold text-gray-800 flex items-center">
+                                    EMEA <span class="text-gray-300 mx-2">|</span> AMER
+                                </h3>
+                            </div>
+                            <div
+                                class="w-10 h-10 rounded-lg bg-purple-100 text-purple-600 flex items-center justify-center">
+                                <i class="fa-solid fa-globe"></i>
+                            </div>
+                        </div>
+                        <div class="relative z-10 mt-4 flex items-center text-sm">
+                            <span class="text-gray-500 font-medium">Top performing: <span
+                                    class="text-gray-800">EMEA</span></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Main Dashboard Lower Section -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <!-- Chart Placeholder -->
+                    <div class="lg:col-span-2 bg-white rounded-xl shadow-sm border border-gray-100 p-6 flex flex-col">
+                        <div class="flex justify-between items-center mb-6">
+                            <h3 class="text-lg font-bold text-gray-800">Recent Handovers Overview</h3>
+                            <button class="text-sm text-brand-600 hover:text-brand-800 font-medium">View Full
+                                Report</button>
+                        </div>
+                        <!-- Placeholder Chart Area -->
+                        <div
+                            class="flex-1 bg-white rounded-lg border border-gray-100 flex items-center justify-center p-2 min-h-[300px] w-full relative">
+                            <canvas id="productChart" class="w-full h-full"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Region Chart Section -->
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 flex flex-col">
+                        <div class="flex justify-between items-center mb-6">
+                            <h3 class="text-lg font-bold text-gray-800">Regional Distribution</h3>
+                            <button class="text-gray-400 hover:text-gray-600"><i class="fa-solid fa-chart-pie"></i></button>
+                        </div>
+                        <div class="flex-1 flex items-center justify-center relative w-full h-[250px]">
+                            <canvas id="regionChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Recent Activity Feed -->
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 flex flex-col">
+                        <div class="flex justify-between items-center mb-6">
+                            <h3 class="text-lg font-bold text-gray-800">Recent Activity</h3>
+                            <button class="text-gray-400 hover:text-gray-600"><i
+                                    class="fa-solid fa-ellipsis-vertical"></i></button>
+                        </div>
+                        <div class="flex-1 overflow-y-auto space-y-6 pr-2">
+                            <!-- Activity Item -->
+                            <div class="relative pl-6 border-l-2 border-brand-200">
+                                <div
+                                    class="absolute -left-[9px] top-0 w-4 h-4 rounded-full bg-brand-500 border-4 border-white">
+                                </div>
+                                <p class="text-sm font-semibold text-gray-800">Handover #HO-824 Submitted</p>
+                                <p class="text-xs text-gray-500 mt-1">Acme Corp - AVX 5000 deployment</p>
+                                <p class="text-xs text-brand-600 font-medium mt-1">2 hours ago</p>
+                            </div>
+                            <!-- Activity Item -->
+                            <div class="relative pl-6 border-l-2 border-orange-200">
+                                <div
+                                    class="absolute -left-[9px] top-0 w-4 h-4 rounded-full bg-orange-500 border-4 border-white">
+                                </div>
+                                <p class="text-sm font-semibold text-gray-800">Review Pending</p>
+                                <p class="text-xs text-gray-500 mt-1">TechCorp - APV 2600 config needs review</p>
+                                <p class="text-xs text-orange-600 font-medium mt-1">5 hours ago</p>
+                            </div>
+                            <!-- Activity Item -->
+                            <div class="relative pl-6 border-l-2 border-brand-200">
+                                <div
+                                    class="absolute -left-[9px] top-0 w-4 h-4 rounded-full bg-brand-500 border-4 border-white">
+                                </div>
+                                <p class="text-sm font-semibold text-gray-800">Handover #HO-823 Approved</p>
+                                <p class="text-xs text-gray-500 mt-1">GlobalNet - Structure Enterprise</p>
+                                <p class="text-xs text-brand-600 font-medium mt-1">1 day ago</p>
+                            </div>
+                            <!-- Activity Item -->
+                            <div class="relative pl-6 border-l-2 border-gray-200">
+                                <div
+                                    class="absolute -left-[9px] top-0 w-4 h-4 rounded-full bg-gray-400 border-4 border-white">
+                                </div>
+                                <p class="text-sm font-semibold text-gray-800">Document Uploaded</p>
+                                <p class="text-xs text-gray-500 mt-1">Signoff document added to #HO-822</p>
+                                <p class="text-xs text-gray-500 font-medium mt-1">2 days ago</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW: HANDOVERS LIST -->
+            <div id="handover-list-view" class="view-section hidden fade-in pb-10">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
+                    <div>
+                        <h2 class="text-xl md:text-2xl font-bold text-gray-800">Handover Records</h2>
+                        <p class="text-gray-500 text-xs md:text-sm mt-1">Manage and track all submitted project
+                            handovers.</p>
+                    </div>
+                </div>
+
+                <!-- Table Controls -->
+                <div
+                    class="bg-white p-4 rounded-xl shadow-sm border border-gray-200 mb-6 flex flex-col md:flex-row gap-4">
+                    <div class="relative flex-1">
+                        <i
+                            class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                        <input type="text" id="table-search" placeholder="Search by customer, engineer, or product..."
+                            class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition-all">
+                    </div>
+                    <select id="filter-region"
+                        class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none bg-white min-w-[150px]">
+                        <option value="">All Regions</option>
+                        <option value="India">India</option>
+                        <option value="United States">United States</option>
+                        <option value="United Kingdom">United Kingdom</option>
+                        <option value="Australia">Australia</option>
+                        <!-- Regions are loaded dynamically or hardcoded as needed -->
+                    </select>
+                    <button id="export-excel-btn" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm focus:outline-none flex items-center shrink-0">
+                        <i class="fa-solid fa-file-excel mr-2"></i> Export Excel
+                    </button>
+                </div>
+
+                <!-- Table Container -->
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-gray-50 border-b border-gray-200">
+                                    <th class="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                                        Customer</th>
+                                    <th class="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                                        Product</th>
+                                    <th class="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                                        Engineer</th>
+                                    <th class="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Date
+                                    </th>
+                                    <th class="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                                        Status</th>
+                                    <th
+                                        class="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider text-right">
+                                        Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="handover-table-body" class="divide-y divide-gray-100">
+                                <!-- Data rows injected here -->
+                            </tbody>
+                        </table>
+                        <div class="flex items-center justify-between px-6 py-3 border-t border-gray-200 bg-gray-50 text-sm">
+                        <span id="pagination-info" class="text-gray-500">Showing 0 to 0 of 0 entries</span>
+                        <div class="flex space-x-2">
+                            <button id="prev-page-btn" class="px-3 py-1 border border-gray-300 text-gray-600 bg-white hover:bg-gray-100 rounded-md disabled:opacity-50">Previous</button>
+                            <button id="next-page-btn" class="px-3 py-1 border border-gray-300 text-gray-600 bg-white hover:bg-gray-100 rounded-md disabled:opacity-50">Next</button>
+                        </div>
+                    </div>
+                </div>
+                <!-- Empty State -->
+                    <div id="table-empty-state"
+                        class="hidden flex-col items-center justify-center py-12 px-6 text-center">
+                        <div class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-4">
+                            <i class="fa-solid fa-folder-open text-gray-400 text-2xl"></i>
+                        </div>
+                        <h4 class="text-gray-800 font-semibold">No handovers found</h4>
+                        <p class="text-gray-500 text-sm mt-1">Try adjusting your search or filters.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW: ADD HANDOVER -->
+            <div id="handover-view" class="view-section hidden fade-in pb-10">
+                <div class="flex justify-between items-center mb-6">
+                    <div>
+                        <h2 class="text-xl md:text-2xl font-bold text-gray-800">Add New Handover</h2>
+                        <p class="text-gray-500 text-xs md:text-sm mt-1">Submit a new project handover from Professional
+                            Services to Technical Support.</p>
+                    </div>
+                    <button id="back-to-dashboard-btn"
+                        class="bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 px-4 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2">
+                        <i class="fa-solid fa-arrow-left mr-2"></i> Back
+                    </button>
+                </div>
+
+                <form id="handover-form" class="space-y-8" novalidate>
+
+                    <!-- Section 1: Customer Information -->
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                        <div class="bg-gray-50/80 border-b border-gray-200 px-6 py-4 flex items-center">
+                            <i class="fa-solid fa-building text-brand-600 mr-3"></i>
+                            <h3 class="font-bold text-gray-800 text-lg">1. Customer Information</h3>
+                        </div>
+                        <div class="p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Customer Name <span
+                                        class="text-red-500">*</span></label>
+                                <input type="text" id="customerName" required
+                                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-colors outline-none"
+                                    placeholder="e.g. Acme Corporation">
+                                <p class="text-red-500 text-xs mt-1 hidden error-msg">This field is required.</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Contact Person Name <span
+                                        class="text-red-500">*</span></label>
+                                <input type="text" id="contactName" required
+                                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-colors outline-none"
+                                    placeholder="e.g. Jane Doe">
+                                <p class="text-red-500 text-xs mt-1 hidden error-msg">This field is required.</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Contact Number <span
+                                        class="text-red-500">*</span></label>
+                                <input type="tel" id="contactNumber" required
+                                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-colors outline-none"
+                                    placeholder="+1 (555) 000-0000">
+                                <p class="text-red-500 text-xs mt-1 hidden error-msg">This field is required.</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Email Address <span
+                                        class="text-red-500">*</span></label>
+                                <input type="email" id="email" required
+                                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-colors outline-none"
+                                    placeholder="jane.doe@example.com">
+                                <p class="text-red-500 text-xs mt-1 hidden error-msg">Please enter a valid email
+                                    address.</p>
+                            </div>
+                            <div class="lg:col-span-2">
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Region <span
+                                        class="text-red-500">*</span></label>
+                                <select id="region" required
+                                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-colors outline-none bg-white">
+                                    <option value="" disabled selected>Select a region</option>
+                                    <option value="India">India</option>
+                                    <option value="United States">United States</option>
+                                    <option value="United Kingdom">United Kingdom</option>
+                                    <option value="Australia">Australia</option>
+                                    <option value="Canada">Canada</option>
+                                    <option value="Germany">Germany</option>
+                                    <option value="France">France</option>
+                                    <option value="Japan">Japan</option>
+                                    <option value="Singapore">Singapore</option>
+                                    <option value="United Arab Emirates">United Arab Emirates</option>
+                                    <option value="South Africa">South Africa</option>
+                                    <option value="Brazil">Brazil</option>
+                                    <option value="Other EMEA">Other EMEA</option>
+                                    <option value="Other APAC">Other APAC</option>
+                                    <option value="Other LATAM">Other LATAM</option>
+                                    <option value="Global">Global</option>
+                                </select>
+                                <p class="text-red-500 text-xs mt-1 hidden error-msg">Please select a region.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section 2: Team Information -->
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                        <div class="bg-gray-50/80 border-b border-gray-200 px-6 py-4 flex items-center">
+                            <i class="fa-solid fa-users-gear text-brand-600 mr-3"></i>
+                            <h3 class="font-bold text-gray-800 text-lg">2. Team Information</h3>
+                        </div>
+                        <div class="p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">PS Engineer Name <span
+                                        class="text-red-500">*</span></label>
+                                <input type="text" id="psEngineer" required
+                                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-colors outline-none"
+                                    placeholder="Engineer Name">
+                                <p class="text-red-500 text-xs mt-1 hidden error-msg">This field is required.</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Sales Person Name <span
+                                        class="text-red-500">*</span></label>
+                                <input type="text" id="salesPerson" required
+                                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-colors outline-none"
+                                    placeholder="Sales Representative Name">
+                                <p class="text-red-500 text-xs mt-1 hidden error-msg">This field is required.</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">PS Reviewer <span
+                                        class="text-red-500">*</span></label>
+                                <input type="text" id="psReviewer" required
+                                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-colors outline-none"
+                                    placeholder="Reviewer Name">
+                                <p class="text-red-500 text-xs mt-1 hidden error-msg">This field is required.</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Support Ticket Number <span
+                                        class="text-red-500">*</span></label>
+                                <input type="text" id="supportTicket" required
+                                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-colors outline-none"
+                                    placeholder="e.g. TKT-10293">
+                                <p class="text-red-500 text-xs mt-1 hidden error-msg">This field is required.</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Support Reviewer <span
+                                        class="text-red-500">*</span></label>
+                                <input type="text" id="supportReviewer" required
+                                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-colors outline-none"
+                                    placeholder="Support Staff Name">
+                                <p class="text-red-500 text-xs mt-1 hidden error-msg">This field is required.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section 3: Product Details -->
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                        <div class="bg-gray-50/80 border-b border-gray-200 px-6 py-4 flex items-center">
+                            <i class="fa-solid fa-server text-brand-600 mr-3"></i>
+                            <h3 class="font-bold text-gray-800 text-lg">3. Product Details</h3>
+                        </div>
+                        <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Product <span
+                                        class="text-red-500">*</span></label>
+                                <select id="product" required
+                                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-colors outline-none bg-white">
+                                    <option value="" disabled selected>Select Product</option>
+                                    <option value="AVX">AVX</option>
+                                    <option value="APV">APV</option>
+                                    <option value="AG">AG</option>
+                                    <option value="ASF">ASF</option>
+                                    <option value="AMP">AMP</option>
+                                    <option value="Structure">Structure</option>
+                                    <option value="ZTAG">ZTAG</option>
+                                </select>
+                                <p class="text-red-500 text-xs mt-1 hidden error-msg">Please select a product.</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Sub Product <span
+                                        class="text-red-500">*</span></label>
+                                <select id="subProduct" required disabled
+                                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-colors outline-none bg-gray-50 disabled:opacity-75 disabled:cursor-not-allowed">
+                                    <option value="" disabled selected>Select Product First</option>
+                                </select>
+                                <p class="text-red-500 text-xs mt-1 hidden error-msg">Please select a sub product.</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Platform <span
+                                        class="text-red-500">*</span></label>
+                                <select id="platform" required
+                                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-colors outline-none bg-white">
+                                    <option value="" disabled selected>Select Platform</option>
+                                    <option value="Dedicated Hardware">Dedicated Hardware</option>
+                                    <option value="VMware">VMware</option>
+                                    <option value="Nutanix">Nutanix</option>
+                                    <option value="AWS">AWS</option>
+                                    <option value="Azure">Azure</option>
+                                    <option value="RHVE">RHVE</option>
+                                </select>
+                                <p class="text-red-500 text-xs mt-1 hidden error-msg">Please select a platform.</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Solution <span
+                                        class="text-red-500">*</span></label>
+                                <select id="solution" required
+                                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-colors outline-none bg-white">
+                                    <option value="" disabled selected>Select Solution</option>
+                                    <option value="SLB">SLB</option>
+                                    <option value="LLB">LLB</option>
+                                    <option value="GSLB">GSLB</option>
+                                    <option value="SSLi">SSLi</option>
+                                    <option value="SSLO">SSLO</option>
+                                    <option value="WAF">WAF</option>
+                                    <option value="DDOS">DDOS</option>
+                                    <option value="L3 VPN">L3 VPN</option>
+                                    <option value="L4 VPN">L4 VPN</option>
+                                    <option value="SSL VPN">SSL VPN</option>
+                                    <option value="Structure Inmotion">Structure Inmotion</option>
+                                    <option value="Structure Endpoint">Structure Endpoint</option>
+                                </select>
+                                <p class="text-red-500 text-xs mt-1 hidden error-msg">Please select a solution.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section 4: Document Upload -->
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                        <div class="bg-gray-50/80 border-b border-gray-200 px-6 py-4 flex items-center">
+                            <i class="fa-solid fa-file-arrow-up text-brand-600 mr-3"></i>
+                            <h3 class="font-bold text-gray-800 text-lg">4. Document Upload Section</h3>
+                        </div>
+                        <div class="p-6 grid grid-cols-1 gap-6">
+                            <!-- HO Report -->
+                            <div
+                                class="border border-dashed border-gray-300 rounded-lg p-4 hover:bg-gray-50 transition-colors relative">
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Upload HO Report</label>
+                                <p class="text-xs text-gray-500 mb-3">Attach the formal handover report document.</p>
+                                <input type="file" id="hoReport" class="block w-full text-sm text-gray-500
+                                  file:mr-4 file:py-2 file:px-4
+                                  file:rounded-full file:border-0
+                                  file:text-sm file:font-semibold
+                                  file:bg-brand-50 file:text-brand-700
+                                  hover:file:bg-brand-100 cursor-pointer">
+                            </div>
+
+                            <!-- Signoff Document -->
+                            <div
+                                class="border border-dashed border-gray-300 rounded-lg p-4 hover:bg-gray-50 transition-colors">
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Upload Project Signoff
+                                    Document</label>
+                                <p class="text-xs text-gray-500 mb-3">Attach the signed completion document from the
+                                    customer.</p>
+                                <input type="file" id="signoffDoc" class="block w-full text-sm text-gray-500
+                                  file:mr-4 file:py-2 file:px-4
+                                  file:rounded-full file:border-0
+                                  file:text-sm file:font-semibold
+                                  file:bg-brand-50 file:text-brand-700
+                                  hover:file:bg-brand-100 cursor-pointer">
+                            </div>
+
+                            <!-- Logs/Tech Files -->
+                            <div
+                                class="border border-dashed border-gray-300 rounded-lg p-4 hover:bg-gray-50 transition-colors">
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Upload Show Tech Files / Log
+                                    Files</label>
+                                <p class="text-xs text-gray-500 mb-3">You can attach multiple support or diagnostic
+                                    files here.</p>
+                                <input type="file" id="logFiles" multiple class="block w-full text-sm text-gray-500
+                                  file:mr-4 file:py-2 file:px-4
+                                  file:rounded-full file:border-0
+                                  file:text-sm file:font-semibold
+                                  file:bg-brand-50 file:text-brand-700
+                                  hover:file:bg-brand-100 cursor-pointer">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section 5: Remarks -->
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                        <div class="bg-gray-50/80 border-b border-gray-200 px-6 py-4 flex items-center">
+                            <i class="fa-solid fa-comments text-brand-600 mr-3"></i>
+                            <h3 class="font-bold text-gray-800 text-lg">5. Remarks</h3>
+                        </div>
+                        <div class="p-6">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Additional Comments or Special
+                                Instructions</label>
+                            <textarea id="remarks" rows="5"
+                                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-colors outline-none resize-y"
+                                placeholder="Enter any extra details, nuances, or ongoing issues the Support Team should be aware of..."></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Form Actions -->
+                    <div class="flex items-center justify-end space-x-4 pt-4 border-t border-gray-200 mt-8">
+                        <button type="button" id="reset-btn"
+                            class="px-6 py-2.5 border border-gray-300 rounded-lg text-gray-700 bg-white hover:bg-gray-50 font-medium shadow-sm focus:outline-none focus:ring-2 focus:ring-gray-300 transition-colors">
+                            Reset Form
+                        </button>
+                        <button type="submit"
+                            class="px-6 py-2.5 bg-brand-600 hover:bg-brand-700 text-white rounded-lg font-medium shadow-md shadow-brand-500/30 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 transition-all transform active:scale-95 flex items-center">
+                            <i class="fa-solid fa-paper-plane mr-2 text-sm"></i>
+                            Submit Handover
+                        </button>
+                    </div>
+
+                </form>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Load external JS -->
+    <!-- MODAL: VIEW DETAILS -->
+    <div id="details-modal" class="fixed inset-0 z-[60] hidden">
+        <div class="absolute inset-0 bg-black bg-opacity-50 backdrop-blur-sm" id="modal-overlay"></div>
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-2xl px-4">
+            <div class="bg-white rounded-2xl shadow-xl overflow-hidden fade-in max-h-[90vh] flex flex-col">
+                <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50">
+                    <h3 class="font-bold text-gray-800" id="modal-title">Handover Details</h3>
+                    <button class="text-gray-400 hover:text-gray-600 transition-colors" id="close-modal">
+                        <i class="fa-solid fa-xmark text-xl"></i>
+                    </button>
+                </div>
+                <div class="p-6 overflow-y-auto custom-scrollbar flex-1" id="modal-content">
+                    <!-- Modal Content injected here -->
+                </div>
+                <div class="px-6 py-4 border-t border-gray-100 flex justify-end bg-gray-50">
+                    <button id="modal-close-btn"
+                        class="px-6 py-2 bg-gray-200 text-gray-700 font-semibold rounded-lg hover:bg-gray-300 transition-all">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+
+</html>
